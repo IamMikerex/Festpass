@@ -343,7 +343,10 @@ CREATE TABLE Invoices (
   CONSTRAINT fk_invoices_sequence FOREIGN KEY (series_code, fiscal_year)
     REFERENCES DocumentSequences(series_code, fiscal_year) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT chk_invoices_seq    CHECK (sequence_no > 0),
-  CONSTRAINT chk_invoices_cancel CHECK ((status = 'CANCELLED') = (cancelled_at IS NOT NULL))
+  CONSTRAINT chk_invoices_cancel CHECK ((status = 'CANCELLED') = (cancelled_at IS NOT NULL)),
+  -- fiscal_year is stored (it is part of the legal number and of the FK to the counter),
+  -- so the dependency issued_at -> fiscal_year is pinned by a CHECK (see normalization proof).
+  CONSTRAINT chk_invoices_year   CHECK (fiscal_year = YEAR(issued_at))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ---------------------------------------------------------------------

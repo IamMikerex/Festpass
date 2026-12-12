@@ -16,7 +16,7 @@
 --   4. Run PART B (stored procedure, same idea, fully automatic).
 --   5. Run PART C for the gapless invoice numbering.
 -- The automated version (real threads, 20 parallel buyers) is
--- api/tests/test_concurrency.py and prints the same outcome.
+-- api/tests/test_lab3.py and prints the same outcome.
 -- =====================================================================
 USE festpass;
 

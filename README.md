@@ -6,7 +6,7 @@
 |---|---|---|
 | Presentation | React 18 + Vite, React Router, Recharts, `qrcode.react`, `html5-qrcode` | [`client/`](client) |
 | API | Python FastAPI: Pydantic validation, JWT role‑based auth, bcrypt, scheduled jobs, analytics and CSV exports | [`api/`](api) |
-| Data | MySQL 8.0, InnoDB, utf8mb4: 11 tables, CHECK/UNIQUE/FK constraints, 12 triggers, 6 views | [`database/`](database) |
+| Data | MySQL 8.0, InnoDB, utf8mb4: 15 tables, CHECK/UNIQUE/FK constraints, 19 triggers, 2 procedures, 4 functions, 14 views | [`sql/`](sql) |
 
 ```
 Browser (React) ──/api, /analytics──► FastAPI ──► MySQL 8 (single source of truth)
@@ -16,19 +16,44 @@ One FastAPI app serves the core API (`/api`), the read‑only analytics (`/analy
 
 ---
 
+> **Database Systems I · Lab 3 Final Project · Squad 24.** The final report is [`docs/Squad_24_FinalReport.pdf`](docs/Squad_24_FinalReport.pdf) (source: [`docs/report/FinalReport.md`](docs/report/FinalReport.md)). Defense material: [`docs/defense/`](docs/defense).
+
+## Lab 3 deliverables at a glance
+
+| Deliverable | Where |
+|---|---|
+| Master DDL: 15 tables, 19 triggers, 2 procedures, 4 functions, 14 views (utf8mb4, InnoDB) | [`sql/01_schema_ddl.sql`](sql/01_schema_ddl.sql) |
+| Seed data: 1,500+ coherent rows (51 users, 293 orders, 578 tickets, 301 payments, 300 invoices…) | [`sql/02_data_seed.sql`](sql/02_data_seed.sql) |
+| 8 advanced business queries (JOINs, GROUP BY/HAVING, CTEs incl. recursive, window functions) | [`sql/03_business_queries.sql`](sql/03_business_queries.sql) |
+| Race-condition demo with `SELECT … FOR UPDATE` + gapless legal numbering (two Workbench tabs) | [`sql/04_concurrency_demo.sql`](sql/04_concurrency_demo.sql) |
+| Optional least-privilege reporting account (masked views only) | [`sql/05_reporting_user.sql`](sql/05_reporting_user.sql) |
+| App database user for local/Docker setups | [`sql/00_grant_app_user.sql`](sql/00_grant_app_user.sql) |
+| Physical Crow's Foot ERD, generated from the live schema (`information_schema`) | [`docs/erd/erd.png`](docs/erd/erd.png) · [`erd.svg`](docs/erd/erd.svg) · [`erd.mmd`](docs/erd/erd.mmd) |
+| Real script outputs and the concurrency replay | [`docs/evidence/`](docs/evidence) |
+| Screenshots of the running website | [`docs/screenshots/`](docs/screenshots) |
+| Pre-Lab-3 schema kept as history; Lab 1/2 diagrams | [`docs/history/`](docs/history) |
+
+### Run the SQL in MySQL Workbench (no app needed)
+1. *File → Open SQL Script →* `sql/01_schema_ddl.sql` → Execute (⚡). It drops and recreates the `festpass` database.
+2. Same for `sql/02_data_seed.sql` (ends with a row-count summary), then `sql/03_business_queries.sql` (8 result tabs).
+3. `sql/04_concurrency_demo.sql`: open the connection **twice** (two separate sessions) and follow the step numbers in the comments.
+
+CLI equivalent: `mysql -u root -p < sql/01_schema_ddl.sql && mysql -u root -p < sql/02_data_seed.sql && mysql -u root -p festpass < sql/03_business_queries.sql`.
+If binary logging is on and your user lacks SUPER, run `SET GLOBAL log_bin_trust_function_creators = 1;` once (needed for triggers and functions).
+
 ## Live demo
 
-**https://festpass-web-production.up.railway.app**: open it in any browser, nothing to install. Sign in with a [demo account](#5-demo-accounts), for example `can@festpass.com` (fan), `organizer@festpass.com` (organizer) or `gate@festpass.com` (gate staff). The password for every account is `Password123!`.
+**https://festpass-web-production.up.railway.app** (Railway; redeploys from `main`). Sign in with a [demo account](#5-demo-accounts); every password is `Password123!`.
 
-Hosted on [Railway](https://railway.com): one service built from this repo's `Dockerfile` (React + FastAPI), plus a MySQL 8 service with a persistent volume. Every push to `main` redeploys automatically. On first start the container loads `database/festpass.sql`; later starts keep the existing data (`python -m scripts.init_db --if-empty`).
+> **Deploying the Lab 3 code onto the old Railway database.** The old database has the pre-Lab-3 schema (role ENUM, no `Roles` table), which the new code cannot use. On start-up the container detects this and stops with a message instead of running on the wrong schema. To replace it, back it up, set the Railway variable `ALLOW_LEGACY_REBUILD=1` for **one** deploy (this drops the old demo database and loads `sql/01` + `sql/02`), then delete the variable. Later deploys keep the data (`init_db --if-empty`).
 
-Railway variables for the web service (see [`api/.env.example`](api/.env.example)): `APP_ENV=production`, `DB_HOST/DB_PORT/DB_USER/DB_PASSWORD` referencing the MySQL service (`${{MySQL.MYSQLHOST}}` etc.), `DB_NAME=festpass`, `DB_TIMEZONE=+03:00`, `JWT_SECRET`, `PAYMENT_WEBHOOK_SECRET`, `PORT=8000`. CORS needs no setup because the site and API share one origin.
+Railway variables for the web service (see [`api/.env.example`](api/.env.example)): `APP_ENV=production`, `DB_HOST/DB_PORT/DB_USER/DB_PASSWORD` referencing the MySQL service (`${{MySQL.MYSQLHOST}}` etc.), `DB_NAME=festpass`, `DB_TIMEZONE=+03:00`, `JWT_SECRET`, `PAYMENT_WEBHOOK_SECRET`, `PORT=8000`. Credentials live only in environment variables; `.env` files are git-ignored.
 
 Concert photos in `client/public/img` are from [Unsplash](https://unsplash.com/license) (free to use). Each festival's genre, photo and accent colour are picked from its name in `client/src/lib/vibe.js`, because the schema stores no genre.
 
 ## Run with `fastapi dev` (VS Code)
 
-Needs Python 3.12, the venv in `api/.venv` with `pip install -r api/requirements.txt` (includes `fastapi[standard]` and `sqlmodel`), and MySQL running (`docker compose up -d mysql`, then `cd api` and `python -m scripts.init_db` once).
+Needs Python 3.12, the venv in `api/.venv` with `pip install -r api/requirements.txt`, and MySQL running (`docker compose up -d mysql`, then `cd api` and `python -m scripts.init_db` once).
 
 ```powershell
 cd api
@@ -36,18 +61,14 @@ cd api
 fastapi dev            # auto-detects app/main.py, reloads on save
 ```
 
-If the Docker app is running it already uses port 8000: stop it (`docker compose stop app`) or run `fastapi dev --port 8001`.
-
 | URL | What |
 |---|---|
-| http://127.0.0.1:8000/api | JSON root (`{"Hello": "World", ...}`) |
 | http://127.0.0.1:8000/docs | Swagger UI, every endpoint can be tried here |
-| http://127.0.0.1:8000/redoc | ReDoc |
-| http://127.0.0.1:8000/api/catalog/festivals | Festivals read through **SQLModel** from MySQL (`app/models.py`, `app/routers/catalog.py`) |
-| http://127.0.0.1:8000/api/demo/artists | **SQLModel + SQLite** CRUD example (`app/routers/lineup.py`); the file `api/data/festpass_demo.db` opens in VS Code's SQLite Viewer |
+| http://127.0.0.1:8000/api/catalog/festivals | Festivals read through **SQLModel** from MySQL (`app/models.py`) |
+| http://127.0.0.1:8000/admin/database | **Database console** (organizer/auditor): SQL analytics, Venues/Roles CRUD with MySQL errors 1062/1451/1452, legal documents, KVKK views |
 | http://127.0.0.1:8000/ | The website (needs `npm run build` once so `client/dist` exists) |
 
-The main FestPass data stays in MySQL because its 12 triggers and 6 views are MySQL-specific. VS Code suggests the needed extensions from `.vscode/extensions.json`.
+Everything reads and writes the live MySQL database; there is no SQLite or mock data path.
 
 ## Quick start
 
@@ -126,11 +147,10 @@ source api/.venv/bin/activate            # Windows: api\.venv\Scripts\activate
 npm run install:all                      # client npm deps + api pip deps
 
 cp api/.env.example api/.env             # set DB_* and a long random JWT_SECRET
-npm run db:init                          # builds `festpass` from database/festpass.sql (refuses if it already has data)
+npm run db:init                          # builds `festpass` from sql/01 + sql/02 (refuses if it already has data)
 ```
 
-`database/festpass.sql` is self-contained: tables, triggers, views and demo data. You can import it directly instead:
-`mysql -u root -p < database/festpass.sql` (or MySQL Workbench → *File → Run SQL Script*).
+You can also run the scripts directly: `mysql -u root -p < sql/01_schema_ddl.sql`, then `sql/02_data_seed.sql` (or MySQL Workbench → *File → Open SQL Script*).
 
 ### 4. Run (two terminals)
 
@@ -165,10 +185,10 @@ To scan without a camera: as an attendee open **Show QR**, or copy a ticket's `q
 ### 6. Tests
 
 ```bash
-npm test     # 25 pytest tests: every business rule + analytics
+npm test     # 38 pytest tests: every business rule, analytics, Lab 3 (races, gapless numbering, CRUD errors, KVKK, queries)
 ```
 
-The suite builds its own throwaway database `festpass_test` (never your `festpass` data), starts the real API on a free port and runs against real MySQL, covering every rule below, including concurrency (8 parallel buyers for the last ticket; the same QR at two gates at once).
+The suite builds its own throwaway database `festpass_test` (never your `festpass` data), starts the real API on a free port and runs against real MySQL, covering every rule below, including concurrency: 20 parallel `sp_purchase_tickets` calls for the last ticket (exactly 1 succeeds), 40 parallel invoices with rollbacks (numbers stay gapless), one buyer checking out twice at once (rule 1 cap holds) and the same QR at two gates.
 A MySQL volume created before this change needs the grant once: `docker exec festpass-mysql mysql -uroot -p -e "GRANT ALL ON festpass_test.* TO 'festpass'@'%'"`.
 
 ---
@@ -177,7 +197,7 @@ A MySQL volume created before this change needs the grant once: `docker exec fes
 
 | # | Rule | Database | API |
 |---|---|---|---|
-| 1 | ≤ `max_per_order` per tier per order; ≤ 10 tickets per buyer per festival (PAID + PENDING) | `chk_tiers_max`, `trg_tickets_bi` | `services/orders.py` |
+| 1 | ≤ `max_per_order` per tier per order; ≤ 10 tickets per buyer per festival (PAID + PENDING) | `chk_tiers_max`, `trg_tickets_bi`, `sp_purchase_tickets` | `services/orders.py` (buyer row `FOR UPDATE`) |
 | 2 | Tier quota is hard; Σ quotas ≤ `daily_capacity` | `trg_tiers_bi/bu`, `trg_festivals_bu` | `SELECT … FOR UPDATE` on tier rows |
 | 3 | 10‑minute checkout hold → EXPIRED + tickets VOID | `chk_orders_expiry` | order‑expiry job (`jobs.py`, `FOR UPDATE SKIP LOCKED`) + check at payment |
 | 4 | Holder age ≥ `min_age` on start date | `trg_tickets_bi`, `trg_tickets_bu` | pre‑checks with friendly messages |
@@ -189,12 +209,15 @@ A MySQL volume created before this change needs the grant once: `docker exec fes
 | 10 | One APPROVED allocation per stall; ≤ 2 approved stalls per vendor per festival | `UNIQUE(stall_id, approved_marker)`, `trg_alloc_bu` | stall row lock before approval |
 | 11 | Fee due within 7 days of approval else auto‑CANCELLED; vendor cancel < 21 days → 50% forfeited | `v_allocation_balance` | fee‑deadline job, `services/vendors.py#cancel` |
 | 12 | DRAFT → ON_SALE → LIVE → COMPLETED, any but COMPLETED → CANCELLED; sell only ON_SALE; price frozen after first sale | `trg_festivals_bu`, `trg_tickets_bi`, `trg_tiers_bu` | lifecycle job advances ON_SALE→LIVE→COMPLETED by date |
-| 13 | Payment belongs to exactly one order or allocation; Σ REFUND ≤ Σ CAPTURED | `chk_payments_arc`, `trg_payments_bi`, `UNIQUE(provider_ref)` | idempotent webhook, reconciliation report |
+| 13 | Payment belongs to exactly one order or allocation; Σ REFUND ≤ Σ CAPTURED | `chk_payments_arc`, `trg_payments_bi`, `trg_payments_bu`, `UNIQUE(provider_ref)` | idempotent webhook, reconciliation report |
+| 14 | Every captured payment gets a gapless legal document number (FPI invoices, FPC credit notes); never deleted or renumbered | `DocumentSequences` + `sp_issue_document` (`FOR UPDATE`), `trg_invoices_bu/bd`, `trg_docseq_bu`, `v_invoice_gap_audit` | `services/ledger.py#record_payment` |
+| 15 | KVKK: no TCKN, no card number (only `card_last4`), bcrypt hashes, masked views for reports | `chk_payments_last4`, `chk_users_bcrypt`, `v_*_masked`, `sql/05_reporting_user.sql` | `/api/data/kvkk/*` |
+| 16 | Exactly one role per user; role changes may not orphan festivals/vendors | `Roles`, `fk_users_role`, `trg_users_bu`, role guard triggers | `/api/data/roles`, `/api/data/users/{id}/role` |
 
 Concurrency cases from Part 3 d: overselling (tier row `FOR UPDATE`), the same QR at two gates (ticket row `FOR UPDATE`), two coordinators approving one stall (stall row `FOR UPDATE` + unique marker), refund vs. transfer (both lock the ticket and re‑check `VALID`), duplicate webhooks (`UNIQUE(provider_ref)`).
 
 ### Notes on the schema
-- Table and column names, types and constraints follow the assignment document. No calculated values are stored; totals, sold counts, remaining quota, refund quotes, fee balances and "inside now" counts come from the views in Part 3 of [`festpass.sql`](database/festpass.sql).
+- Table and column names, types and constraints follow the assignment document. No calculated values are stored; totals, VAT, sold counts, remaining quota, refund quotes, fee balances, overdue days and penalties come from the views in Part 6 of [`01_schema_ddl.sql`](sql/01_schema_ddl.sql).
 - MySQL does not allow `ON UPDATE CASCADE` on a column that a `CHECK` constraint uses. `Payments.order_id/allocation_id` and `TicketTransfers.from_user_id/to_user_id` therefore use `ON UPDATE RESTRICT`. Surrogate keys never change, so behaviour is identical.
 - Extra guard triggers beyond the document: festival organizer must have role ORGANIZER, vendor manager must be VENDOR_MANAGER, scans must be made by GATE_STAFF, refunds cannot exceed charges (rule 13), terminal ticket states cannot change.
 - Users are never hard‑deleted: "Delete" sets `account_status = 'DELETED'` and anonymises name/email/phone (KVKK) while keeping orders, payments and scans for the audit trail.
@@ -220,6 +243,7 @@ All routes are JSON. Send `Authorization: Bearer <token>` from `/api/auth/login`
 | Allocations | `POST /allocations`, `GET /allocations/mine`, `GET /allocations/pending`, `POST /allocations/:id/approve|reject|cancel|pay` |
 | Payments | `POST /payments/webhook` (header `X-Webhook-Secret`), `GET /payments/mine` |
 | Admin | `GET/POST /admin/users`, `PATCH /admin/users/:id/status` |
+| Database console | `GET/POST/PUT/DELETE /data/roles`, `PATCH /data/users/:id/role`, `GET/POST/PUT/DELETE /data/venues`, `GET /data/invoices`, `POST /data/invoices/:id/cancel`, `GET /data/kvkk/{users,payments,vendors}`, `GET /data/queries[/:key]` |
 
 **Analytics, `/analytics`** (read‑only; ORGANIZER sees own festivals, AUDITOR sees all)
 
@@ -244,7 +268,6 @@ The gateway is simulated (`api/app/services/gateway.py`): every method captures 
 |---|---|---|
 | FestPass MySQL (`festpass`) | Docker volume `festpass_festpass-mysql` (or your own MySQL server) | Credentials only in `api/.env` / environment (git-ignored); port bound to `127.0.0.1`; survives restarts, rebuilds and `docker compose down` |
 | Test database (`festpass_test`) | Same MySQL server | Only pytest drops/rebuilds it; `init_db` refuses any statement aimed at another database |
-| SQLite demo (`festpass_demo.db`) | `api/data/` (Docker: volume `festpass_festpass-data`) | Git- and Docker-ignored; outside `client/dist`, the only folder FastAPI serves as files |
 | Backups | `api/data/backups/` | Git- and Docker-ignored; `npm run db:backup` (tables, data, triggers, views, routines) |
 
 - `npm run db:init` never overwrites existing data. `npm run db:reset` is the only command that drops `festpass`, and it is refused when `APP_ENV=production`. Deploys run `init_db --if-empty`.
@@ -254,7 +277,8 @@ The gateway is simulated (`api/app/services/gateway.py`): every method captures 
 ## Project layout
 
 ```
-database/   festpass.sql (tables, triggers, views, demo data) · grant.sql (app user, run as root)
+sql/        00 grant · 01 schema DDL · 02 seed · 03 business queries · 04 concurrency demo · 05 reporting user
+docs/       final report (PDF + Markdown), erd/, evidence/, screenshots/, defense/, history/ (Lab 1/2 + pre-Lab-3 schema)
 api/        FastAPI: app/routers (HTTP), app/services (business rules), app/jobs.py, scripts/init_db.py, tests/
 client/     React app: src/pages (public, attendee, vendor, gate, admin), src/components
 ```

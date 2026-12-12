@@ -233,31 +233,31 @@
 | Ankara Rock Nights | SOUTH-1   |          20 |       7 |          0 |        19.4 |         3 |
 | Ankara Rock Nights | SOUTH-1   |          16 |       6 |          0 |        16.7 |         4 |
 | Ankara Rock Nights | SOUTH-1   |          18 |       5 |          0 |        13.9 |         5 |
-| Bosphorus Beats    | NORTH-1   |          12 |       4 |          0 |        17.4 |         1 |
+| Bosphorus Beats    | NORTH-1   |          17 |       4 |          0 |        17.4 |         1 |
+| Bosphorus Beats    | NORTH-1   |          12 |       3 |          0 |        13.0 |         2 |
 | Bosphorus Beats    | NORTH-1   |          18 |       3 |          0 |        13.0 |         2 |
-| Bosphorus Beats    | NORTH-1   |          17 |       3 |          0 |        13.0 |         2 |
-| Bosphorus Beats    | NORTH-1   |          11 |       2 |          0 |         8.7 |         4 |
-| Bosphorus Beats    | NORTH-1   |          14 |       2 |          0 |         8.7 |         4 |
-| Bosphorus Beats    | NORTH-1   |          16 |       2 |          0 |         8.7 |         4 |
-| Bosphorus Beats    | NORTH-1   |          13 |       2 |          0 |         8.7 |         4 |
-| Bosphorus Beats    | NORTH-1   |          15 |       2 |          0 |         8.7 |         4 |
-| Bosphorus Beats    | NORTH-1   |           9 |       2 |          0 |         8.7 |         4 |
-| Bosphorus Beats    | NORTH-1   |          10 |       1 |          0 |         4.3 |        10 |
+| Bosphorus Beats    | NORTH-1   |          13 |       3 |          0 |        13.0 |         2 |
+| Bosphorus Beats    | NORTH-1   |          11 |       2 |          0 |         8.7 |         5 |
+| Bosphorus Beats    | NORTH-1   |          15 |       2 |          0 |         8.7 |         5 |
+| Bosphorus Beats    | NORTH-1   |          10 |       2 |          0 |         8.7 |         5 |
+| Bosphorus Beats    | NORTH-1   |          14 |       2 |          0 |         8.7 |         5 |
+| Bosphorus Beats    | NORTH-1   |          16 |       1 |          0 |         4.3 |         9 |
+| Bosphorus Beats    | NORTH-1   |           9 |       1 |          0 |         4.3 |         9 |
 | Bosphorus Beats    | NORTH-2   |          14 |       4 |          0 |        17.4 |         1 |
-| Bosphorus Beats    | NORTH-2   |          18 |       3 |          0 |        13.0 |         2 |
 | Bosphorus Beats    | NORTH-2   |          15 |       3 |          0 |        13.0 |         2 |
+| Bosphorus Beats    | NORTH-2   |          18 |       3 |          0 |        13.0 |         2 |
 | Bosphorus Beats    | NORTH-2   |           9 |       3 |          0 |        13.0 |         2 |
-| Bosphorus Beats    | NORTH-2   |          17 |       2 |          0 |         8.7 |         5 |
 | Bosphorus Beats    | NORTH-2   |          12 |       2 |          2 |         8.7 |         5 |
-| Bosphorus Beats    | NORTH-2   |          10 |       2 |          2 |         8.7 |         5 |
 | Bosphorus Beats    | NORTH-2   |          11 |       2 |          2 |         8.7 |         5 |
-| Bosphorus Beats    | NORTH-2   |          16 |       1 |          0 |         4.3 |         9 |
+| Bosphorus Beats    | NORTH-2   |          10 |       2 |          2 |         8.7 |         5 |
+| Bosphorus Beats    | NORTH-2   |          17 |       2 |          0 |         8.7 |         5 |
 | Bosphorus Beats    | NORTH-2   |          13 |       1 |          0 |         4.3 |         9 |
+| Bosphorus Beats    | NORTH-2   |          16 |       1 |          0 |         4.3 |         9 |
 | Bosphorus Beats    | SOUTH-1   |          11 |       4 |          0 |        17.4 |         1 |
-| Bosphorus Beats    | SOUTH-1   |          16 |       3 |          0 |        13.0 |         2 |
+| Bosphorus Beats    | SOUTH-1   |          17 |       3 |          0 |        13.0 |         2 |
+| Bosphorus Beats    | SOUTH-1   |          10 |       3 |          0 |        13.0 |         2 |
 | Bosphorus Beats    | SOUTH-1   |          15 |       3 |          0 |        13.0 |         2 |
-| Bosphorus Beats    | SOUTH-1   |          10 |       2 |          0 |         8.7 |         4 |
-| Bosphorus Beats    | SOUTH-1   |           9 |       2 |          0 |         8.7 |         4 |
+| Bosphorus Beats    | SOUTH-1   |          16 |       2 |          0 |         8.7 |         5 |
 +--------------------+-----------+-------------+---------+------------+-------------+-----------+
 +--------------------+----------------+--------+---------+------------+----------+----------------+
 | festival           | spend_quartile | buyers | tickets | checked_in | no_shows | attendance_pct |

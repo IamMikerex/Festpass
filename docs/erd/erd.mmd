@@ -23,138 +23,138 @@ erDiagram
     Roles ||--o{ Users : "role_id (restrict)"
     Users ||--o{ Vendors : "manager_id (restrict)"
     DocumentSequences {
-        char_3 series_code PK
-        smallint fiscal_year PK
-        int last_number
+        CHAR(3) series_code PK "NN"
+        SMALLINT_UNSIGNED fiscal_year PK "NN"
+        INT_UNSIGNED last_number "NN"
     }
     Festivals {
-        bigint festival_id PK
-        bigint organizer_id FK
-        bigint venue_id FK
-        varchar_120 name "unique group U1"
-        date start_date "unique group U1"
-        date end_date
-        int daily_capacity
-        tinyint min_age
-        enum status
+        BIGINT_UNSIGNED festival_id PK "NN"
+        BIGINT_UNSIGNED organizer_id FK "NN"
+        BIGINT_UNSIGNED venue_id FK "NN"
+        VARCHAR(120) name "NN; unique group U1"
+        DATE start_date "NN; unique group U1"
+        DATE end_date "NN"
+        INT_UNSIGNED daily_capacity "NN"
+        TINYINT_UNSIGNED min_age "NN"
+        ENUM(5) status "NN"
     }
     GateScans {
-        bigint scan_id PK
-        char_36 ticket_id FK
-        bigint staff_id FK
-        varchar_10 gate_code
-        enum direction
-        enum result
-        datetime_3 scanned_at "default"
+        BIGINT_UNSIGNED scan_id PK "NN"
+        CHAR(36) ticket_id FK "NN"
+        BIGINT_UNSIGNED staff_id FK "NN"
+        VARCHAR(10) gate_code "NN"
+        ENUM(2) direction "NN"
+        ENUM(4) result "NN"
+        DATETIME(3) scanned_at "NN; default"
     }
     Invoices {
-        bigint invoice_id PK
-        bigint payment_id FK,UK
-        char_3 series_code FK "unique group U1"
-        smallint fiscal_year FK "unique group U1"
-        int sequence_no "unique group U1"
-        enum status
-        datetime issued_at "default"
-        datetime cancelled_at "NULL"
-        varchar_200 cancel_reason "NULL"
+        BIGINT_UNSIGNED invoice_id PK "NN"
+        BIGINT_UNSIGNED payment_id FK,UK "NN"
+        CHAR(3) series_code FK "NN; unique group U1"
+        SMALLINT_UNSIGNED fiscal_year FK "NN; unique group U1"
+        INT_UNSIGNED sequence_no "NN; unique group U1"
+        ENUM(2) status "NN"
+        DATETIME issued_at "NN; default"
+        DATETIME cancelled_at "NULL"
+        VARCHAR(200) cancel_reason "NULL"
     }
     Orders {
-        bigint order_id PK
-        bigint buyer_id FK
-        bigint festival_id FK
-        enum status
-        datetime created_at "default"
-        datetime expires_at
-        datetime paid_at "NULL"
+        BIGINT_UNSIGNED order_id PK "NN"
+        BIGINT_UNSIGNED buyer_id FK "NN"
+        BIGINT_UNSIGNED festival_id FK "NN"
+        ENUM(5) status "NN"
+        DATETIME created_at "NN; default"
+        DATETIME expires_at "NN"
+        DATETIME paid_at "NULL"
     }
     Payments {
-        bigint payment_id PK
-        bigint order_id FK "NULL"
-        bigint allocation_id FK "NULL"
-        enum payment_type
-        decimal_10_2 amount
-        char_3 currency
-        enum method
-        char_4 card_last4 "NULL"
-        enum status
-        varchar_64 provider_ref UK
-        datetime processed_at "default"
+        BIGINT_UNSIGNED payment_id PK "NN"
+        BIGINT_UNSIGNED order_id FK "NULL"
+        BIGINT_UNSIGNED allocation_id FK "NULL"
+        ENUM(2) payment_type "NN"
+        DECIMAL(10.2) amount "NN"
+        CHAR(3) currency "NN"
+        ENUM(3) method "NN"
+        CHAR(4) card_last4 "NULL"
+        ENUM(3) status "NN"
+        VARCHAR(64) provider_ref UK "NN"
+        DATETIME processed_at "NN; default"
     }
     Roles {
-        tinyint role_id PK
-        varchar_30 role_name UK
-        varchar_255 role_description
+        TINYINT_UNSIGNED role_id PK "NN"
+        VARCHAR(30) role_name UK "NN"
+        VARCHAR(255) role_description "NN"
     }
     StallAllocations {
-        bigint allocation_id PK
-        bigint vendor_id FK
-        bigint stall_id FK "unique group U1"
-        enum status
-        decimal_10_2 agreed_fee
-        datetime applied_at "default"
-        datetime approved_at "NULL"
-        datetime cancelled_at "NULL"
-        bigint reviewed_by FK "NULL"
-        tinyint approved_marker "NULL; generated column; unique group U1"
+        BIGINT_UNSIGNED allocation_id PK "NN"
+        BIGINT_UNSIGNED vendor_id FK "NN"
+        BIGINT_UNSIGNED stall_id FK "NN; unique group U1"
+        ENUM(4) status "NN"
+        DECIMAL(10.2) agreed_fee "NN"
+        DATETIME applied_at "NN; default"
+        DATETIME approved_at "NULL"
+        DATETIME cancelled_at "NULL"
+        BIGINT_UNSIGNED reviewed_by FK "NULL"
+        TINYINT approved_marker "NULL; generated column; unique group U1"
     }
     Stalls {
-        bigint stall_id PK
-        bigint festival_id FK "unique group U1"
-        varchar_10 stall_code "unique group U1"
-        enum zone
-        decimal_5_2 size_m2
-        tinyint_1 has_power
-        decimal_10_2 base_fee
+        BIGINT_UNSIGNED stall_id PK "NN"
+        BIGINT_UNSIGNED festival_id FK "NN; unique group U1"
+        VARCHAR(10) stall_code "NN; unique group U1"
+        ENUM(4) zone "NN"
+        DECIMAL(5.2) size_m2 "NN"
+        BOOLEAN has_power "NN"
+        DECIMAL(10.2) base_fee "NN"
     }
     TicketTiers {
-        bigint tier_id PK
-        bigint festival_id FK "unique group U1"
-        varchar_60 tier_name "unique group U1"
-        decimal_10_2 price
-        int quota
-        tinyint max_per_order
-        datetime sale_start
-        datetime sale_end
+        BIGINT_UNSIGNED tier_id PK "NN"
+        BIGINT_UNSIGNED festival_id FK "NN; unique group U1"
+        VARCHAR(60) tier_name "NN; unique group U1"
+        DECIMAL(10.2) price "NN"
+        INT_UNSIGNED quota "NN"
+        TINYINT_UNSIGNED max_per_order "NN"
+        DATETIME sale_start "NN"
+        DATETIME sale_end "NN"
     }
     TicketTransfers {
-        bigint transfer_id PK
-        char_36 ticket_id FK,UK
-        bigint from_user_id FK
-        bigint to_user_id FK
-        datetime transferred_at "default"
+        BIGINT_UNSIGNED transfer_id PK "NN"
+        CHAR(36) ticket_id FK,UK "NN"
+        BIGINT_UNSIGNED from_user_id FK "NN"
+        BIGINT_UNSIGNED to_user_id FK "NN"
+        DATETIME transferred_at "NN; default"
     }
     Tickets {
-        char_36 ticket_id PK "default"
-        bigint order_id FK
-        bigint tier_id FK
-        bigint holder_id FK
-        char_64 qr_token UK
-        enum status
-        datetime issued_at "default"
+        CHAR(36) ticket_id PK "NN; default"
+        BIGINT_UNSIGNED order_id FK "NN"
+        BIGINT_UNSIGNED tier_id FK "NN"
+        BIGINT_UNSIGNED holder_id FK "NN"
+        CHAR(64) qr_token UK "NN"
+        ENUM(4) status "NN"
+        DATETIME issued_at "NN; default"
     }
     Users {
-        bigint user_id PK
-        tinyint role_id FK
-        varchar_150 email UK
-        char_60 password_hash
-        varchar_100 full_name
-        varchar_20 phone UK "NULL"
-        date date_of_birth
-        enum account_status
-        timestamp created_at "default"
+        BIGINT_UNSIGNED user_id PK "NN"
+        TINYINT_UNSIGNED role_id FK "NN"
+        VARCHAR(150) email UK "NN"
+        CHAR(60) password_hash "NN"
+        VARCHAR(100) full_name "NN"
+        VARCHAR(20) phone UK "NULL"
+        DATE date_of_birth "NN"
+        ENUM(3) account_status "NN"
+        TIMESTAMP created_at "NN; default"
     }
     Vendors {
-        bigint vendor_id PK
-        bigint manager_id FK
-        varchar_150 legal_name
-        char_10 tax_number UK
-        enum category
-        date license_expiry
-        date hygiene_cert_expiry "NULL"
-        enum status
+        BIGINT_UNSIGNED vendor_id PK "NN"
+        BIGINT_UNSIGNED manager_id FK "NN"
+        VARCHAR(150) legal_name "NN"
+        CHAR(10) tax_number UK "NN"
+        ENUM(4) category "NN"
+        DATE license_expiry "NN"
+        DATE hygiene_cert_expiry "NULL"
+        ENUM(3) status "NN"
     }
     Venues {
-        bigint venue_id PK
-        varchar_120 venue_name "unique group U1"
-        varchar_60 city "unique group U1"
+        BIGINT_UNSIGNED venue_id PK "NN"
+        VARCHAR(120) venue_name "NN; unique group U1"
+        VARCHAR(60) city "NN; unique group U1"
     }

@@ -6,9 +6,12 @@ Understands the MySQL CLI's DELIMITER directive used by triggers and procedures.
     python -m scripts.init_db             create it; refuses if the database already has data
     python -m scripts.init_db --if-empty  same, but exits quietly when data exists (used on deploy)
     python -m scripts.init_db --reset     DROP and rebuild (local only; refused when APP_ENV=production)
+    With --if-empty, a database that still has the pre-Lab-3 schema stops the start-up with a message,
+    unless ALLOW_LEGACY_REBUILD=1 is set (one deploy), which drops it and loads the Lab 3 scripts.
 
 Back up first with `python -m scripts.backup_db`.
 """
+import os
 import re
 import sys
 
@@ -45,6 +48,12 @@ def has_data(cur, name):
     return cur.execute("SELECT 1 FROM information_schema.tables WHERE table_schema = %s AND table_name = 'Users'", (name,))
 
 
+def is_legacy(cur, name):
+    """The pre-Lab-3 schema has Users but no Roles table (role was an ENUM column)."""
+    return has_data(cur, name) and not cur.execute(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = %s AND table_name = 'Roles'", (name,))
+
+
 def main(reset=False, if_empty=False):
     name = settings.db_name
     if not re.fullmatch(r"\w+", name):
@@ -59,6 +68,15 @@ def main(reset=False, if_empty=False):
         sys.exit(f"Refusing: a statement targets another database than `{name}`:\n{stray[0][:300]}")
     conn = connect(database=None)
     with conn.cursor() as cur:
+        if if_empty and not reset and is_legacy(cur, name):
+            # A deploy of the Lab 3 code onto a database built by the old schema. Rebuilding wipes its data,
+            # so it only happens when the operator opts in for one deploy with ALLOW_LEGACY_REBUILD=1.
+            if os.getenv("ALLOW_LEGACY_REBUILD") != "1":
+                conn.close()
+                sys.exit(f"Database `{name}` still has the pre-Lab-3 schema (no Roles table). The new code cannot run on it.\n"
+                         "Back it up, then set ALLOW_LEGACY_REBUILD=1 for one deploy to drop it and load sql/01 + sql/02.")
+            print(f"ALLOW_LEGACY_REBUILD=1: replacing the pre-Lab-3 schema in `{name}`.")
+            reset = True
         if has_data(cur, name) and not reset:
             conn.close()
             if if_empty:
