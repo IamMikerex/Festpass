@@ -16,7 +16,7 @@ One FastAPI app serves the core API (`/api`), the read‑only analytics (`/analy
 
 ---
 
-> **Database Systems I · Lab 3 Final Project · Squad 24.** The final report is [`docs/Squad_24_FinalReport.pdf`](docs/Squad_24_FinalReport.pdf) (source: [`docs/report/FinalReport.md`](docs/report/FinalReport.md)). Defense material: [`docs/defense/`](docs/defense).
+> **Database Systems I · Lab 3 Final Project · Squad 24.** The final report (`Squad_24_FinalReport.pdf`) is submitted separately via Google Classroom. Defense material: [`docs/defense/`](docs/defense).
 
 ## Lab 3 deliverables at a glance
 
@@ -278,7 +278,7 @@ The gateway is simulated (`api/app/services/gateway.py`): every method captures 
 
 ```
 sql/        00 grant · 01 schema DDL · 02 seed · 03 business queries · 04 concurrency demo · 05 reporting user
-docs/       final report (PDF + Markdown), erd/, evidence/, screenshots/, defense/, history/ (Lab 1/2 + pre-Lab-3 schema)
+docs/       erd/, evidence/, screenshots/, defense/, history/ (Lab 1/2 + pre-Lab-3 schema)
 api/        FastAPI: app/routers (HTTP), app/services (business rules), app/jobs.py, scripts/init_db.py, tests/
 client/     React app: src/pages (public, attendee, vendor, gate, admin), src/components
 ```
