@@ -12,8 +12,7 @@ from . import errors, jobs
 from .config import settings
 from .db import db
 from .errors import NotFound
-from .models import create_sqlite_tables
-from .routers import admin, analytics, auth, catalog, festivals, lineup, orders, payments, scans, tickets, vendors
+from .routers import admin, analytics, auth, catalog, data, festivals, orders, payments, scans, tickets, vendors
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -27,7 +26,6 @@ SECURITY_HEADERS = {
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    create_sqlite_tables()
     task = asyncio.create_task(jobs.run_forever()) if settings.jobs_interval > 0 else None
     yield
     if not task:
@@ -74,7 +72,7 @@ def health():
     return {"ok": True, **db.fetch_one("SELECT NOW() AS db_time, VERSION() AS version")}
 
 
-for module in (auth, festivals, orders, tickets, scans, vendors, payments, admin, analytics, catalog, lineup):
+for module in (auth, festivals, orders, tickets, scans, vendors, payments, admin, analytics, catalog, data):
     app.include_router(module.router)
 app.include_router(vendors.allocations)
 

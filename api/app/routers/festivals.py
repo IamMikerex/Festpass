@@ -13,15 +13,15 @@ from ..services.vendors import ALLOC_SELECT, eligibility
 router = APIRouter(prefix="/api/festivals", tags=["festivals"])
 
 LIST_SELECT = """
-    SELECT f.*, u.full_name AS organizer_name,
+    SELECT f.*,
            (SELECT MIN(price) FROM TicketTiers t WHERE t.festival_id = f.festival_id) AS min_price,
            (SELECT COALESCE(SUM(remaining), 0) FROM v_tier_availability a WHERE a.festival_id = f.festival_id) AS tickets_remaining,
            (SELECT COALESCE(SUM(quota), 0) FROM TicketTiers t WHERE t.festival_id = f.festival_id) AS total_quota,
            (SELECT COUNT(*) FROM Stalls s WHERE s.festival_id = f.festival_id) AS stall_count,
            DATEDIFF(f.start_date, CURDATE()) AS days_until
-      FROM Festivals f JOIN Users u ON u.user_id = f.organizer_id"""
+      FROM v_festival_details f"""
 
-FESTIVAL_COLUMNS = ("name", "venue_name", "city", "start_date", "end_date", "daily_capacity", "min_age")
+FESTIVAL_COLUMNS = ("name", "start_date", "end_date", "daily_capacity", "min_age")
 TIER_COLUMNS = ("tier_name", "price", "quota", "max_per_order", "sale_start", "sale_end")
 STALL_COLUMNS = ("stall_code", "zone", "size_m2", "has_power", "base_fee")
 
@@ -58,7 +58,7 @@ def catalogue(q: str | None = None, city: str | None = None,
         where.append("f.city = %s")
         params.append(city)
     festivals = db.fetch_all(f"{LIST_SELECT} WHERE {' AND '.join(where)} ORDER BY f.start_date", params)
-    cities = db.fetch_all("SELECT DISTINCT city FROM Festivals WHERE status IN ('ON_SALE','LIVE') ORDER BY city")
+    cities = db.fetch_all("SELECT DISTINCT city FROM v_festival_details WHERE status IN ('ON_SALE','LIVE') ORDER BY city")
     return {"festivals": festivals, "cities": [c["city"] for c in cities]}
 
 
@@ -66,7 +66,7 @@ def catalogue(q: str | None = None, city: str | None = None,
 def mine(user: Staff):
     own = user["role"] == "ORGANIZER"
     return {"festivals": db.fetch_all(
-        f"""SELECT s.*, f.venue_name, f.city, f.min_age FROM v_festival_stats s JOIN Festivals f ON f.festival_id = s.festival_id
+        f"""SELECT s.*, f.venue_id, f.min_age FROM v_festival_stats s JOIN Festivals f ON f.festival_id = s.festival_id
              {'WHERE f.organizer_id = %s' if own else ''}
              ORDER BY FIELD(s.status,'LIVE','ON_SALE','DRAFT','COMPLETED','CANCELLED'), s.start_date""",
         (user["user_id"],) if own else ())}
@@ -86,17 +86,20 @@ def detail(festival_id: Id, user: MaybeUser):
 # ----------------------------------------------------------------- organizer
 @router.post("", status_code=201)
 def create(body: Festival, user: Organizer):
-    festival_id = db.insert(
-        f"INSERT INTO Festivals (organizer_id, {', '.join(FESTIVAL_COLUMNS)}) VALUES (%s{', %s' * len(FESTIVAL_COLUMNS)})",
-        (user["user_id"], *values(body, FESTIVAL_COLUMNS)))
+    with transaction() as tx:
+        festival_id = tx.insert(
+            f"INSERT INTO Festivals (organizer_id, venue_id, {', '.join(FESTIVAL_COLUMNS)}) "
+            f"VALUES (%s, %s{', %s' * len(FESTIVAL_COLUMNS)})",
+            (user["user_id"], svc.venue_id(tx, body), *values(body, FESTIVAL_COLUMNS)))
     return {"festival_id": festival_id}
 
 
 @router.put("/{festival_id}")
 def update(festival_id: Id, body: Festival, user: Organizer):
     svc.assert_editable(svc.load_owned(db, user, festival_id), body)
-    db.execute(f"UPDATE Festivals SET {assignments(FESTIVAL_COLUMNS)} WHERE festival_id = %s",
-               (*values(body, FESTIVAL_COLUMNS), festival_id))
+    with transaction() as tx:
+        tx.execute(f"UPDATE Festivals SET venue_id = %s, {assignments(FESTIVAL_COLUMNS)} WHERE festival_id = %s",
+                   (svc.venue_id(tx, body), *values(body, FESTIVAL_COLUMNS), festival_id))
     return {"ok": True}
 
 

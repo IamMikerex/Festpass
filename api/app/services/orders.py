@@ -2,6 +2,7 @@
 from ..db import db, transaction
 from ..errors import BadRequest, Conflict, Forbidden, Gone, NotFound, PaymentFailed
 from . import gateway
+from .ledger import record_payment
 
 MAX_PER_FESTIVAL = 10
 HOLD_MINUTES = 10
@@ -9,7 +10,7 @@ HOLD_MINUTES = 10
 ORDER_SELECT = """
     SELECT ot.*, f.name AS festival_name, f.city, f.venue_name, f.start_date, f.end_date,
            GREATEST(TIMESTAMPDIFF(SECOND, NOW(), ot.expires_at), 0) AS seconds_left
-      FROM v_order_totals ot JOIN Festivals f ON f.festival_id = ot.festival_id"""
+      FROM v_order_totals ot JOIN v_festival_details f ON f.festival_id = ot.festival_id"""
 
 
 def _merge(items):
@@ -120,10 +121,10 @@ def expire_locked(tx, order_id):
     tx.execute("UPDATE Orders SET status = 'EXPIRED' WHERE order_id = %s AND status = 'PENDING'", (order_id,))
 
 
-def apply_charge(tx, order_id, amount, method, provider_ref, status):
+def apply_charge(tx, order_id, amount, method, provider_ref, status, card_number=None):
     """Records a CHARGE on a locked order; marks it PAID once fully covered. Shared by checkout and the webhook."""
-    tx.execute("INSERT INTO Payments (order_id, payment_type, amount, currency, method, status, provider_ref) "
-               "VALUES (%s, 'CHARGE', %s, 'TRY', %s, %s, %s)", (order_id, amount, method, status, provider_ref))
+    record_payment(tx, order_id=order_id, payment_type="CHARGE", amount=amount, method=method, status=status,
+                   provider_ref=provider_ref, card_number=card_number)
     if status != "CAPTURED":
         return False
     totals = tx.fetch_one("SELECT total_amount, captured_amount FROM v_order_totals WHERE order_id = %s", (order_id,))
@@ -151,7 +152,7 @@ def pay_order(user, order_id, method, card_number):
             totals = tx.fetch_one("SELECT total_amount, captured_amount FROM v_order_totals WHERE order_id = %s", (order_id,))
             result = gateway.charge(method, card_number)
             paid = apply_charge(tx, order_id, round(totals["total_amount"] - totals["captured_amount"], 2),
-                                method, result.provider_ref, result.status)
+                                method, result.provider_ref, result.status, card_number)
     if expired:
         raise Gone("Your 10-minute checkout hold expired and the tickets were released (rule 3)")
     if not paid:

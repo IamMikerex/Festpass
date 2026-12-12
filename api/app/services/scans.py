@@ -83,4 +83,4 @@ def festivals_today():
                   (SELECT COUNT(*) FROM v_ticket_last_scan ls JOIN Tickets tk ON tk.ticket_id = ls.ticket_id
                      JOIN TicketTiers t ON t.tier_id = tk.tier_id
                     WHERE t.festival_id = f.festival_id AND ls.direction = 'IN') AS inside_now
-             FROM Festivals f WHERE f.status IN ('LIVE','ON_SALE') ORDER BY f.status = 'LIVE' DESC, f.start_date""")
+             FROM v_festival_details f WHERE f.status IN ('LIVE','ON_SALE') ORDER BY f.status = 'LIVE' DESC, f.start_date""")

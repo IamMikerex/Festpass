@@ -22,6 +22,7 @@ import VendorReview from './pages/admin/VendorReview';
 import Finance from './pages/admin/Finance';
 import Audit from './pages/admin/Audit';
 import UsersAdmin from './pages/admin/UsersAdmin';
+import Database from './pages/admin/Database';
 
 function RequireRole({ roles, children }) {
   const { user, ready } = useAuth();
@@ -65,6 +66,7 @@ export default function App() {
         <Route path="admin/vendors" element={<RequireRole roles={staff}><VendorReview /></RequireRole>} />
         <Route path="admin/finance" element={<RequireRole roles={staff}><Finance /></RequireRole>} />
         <Route path="admin/audit" element={<RequireRole roles={staff}><Audit /></RequireRole>} />
+        <Route path="admin/database" element={<RequireRole roles={staff}><Database /></RequireRole>} />
         <Route path="admin/users" element={<RequireRole roles={['ORGANIZER']}><UsersAdmin /></RequireRole>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

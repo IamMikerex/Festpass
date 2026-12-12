@@ -9,12 +9,13 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 
 def load_user(user_id):
-    return db.fetch_one(f"SELECT {USER_COLUMNS} FROM Users WHERE user_id = %s", (user_id,))
+    return db.fetch_one(f"SELECT {USER_COLUMNS} FROM v_users WHERE user_id = %s", (user_id,))
 
 
 def create_user(body: Register):
     return load_user(db.insert(
-        "INSERT INTO Users (email, password_hash, full_name, phone, date_of_birth, role) VALUES (%s, %s, %s, %s, %s, %s)",
+        """INSERT INTO Users (role_id, email, password_hash, full_name, phone, date_of_birth)
+           SELECT role_id, %s, %s, %s, %s, %s FROM Roles WHERE role_name = %s""",
         (body.email, hash_password(body.password), body.full_name, body.phone, body.date_of_birth, body.role)))
 
 

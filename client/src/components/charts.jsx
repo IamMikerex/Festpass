@@ -25,14 +25,14 @@ export function RevenueChart({ data }) {
   );
 }
 
-export function TicketsBarChart({ data, x = 'day', y = 'tickets', name = 'Tickets', fmtX }) {
+export function TicketsBarChart({ data, x = 'day', y = 'tickets', name = 'Tickets', fmtX, yWidth = 40 }) {
   const rows = data.map((d) => ({ ...d, label: fmtX ? fmtX(d[x]) : d[x] }));
   return (
     <ResponsiveContainer>
       <BarChart data={rows} margin={{ left: 0, right: 8, top: 8 }}>
         <CartesianGrid stroke="rgba(255,255,255,.06)" vertical={false} />
         <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} minTickGap={16} />
-        <YAxis tick={axis} tickLine={false} axisLine={false} width={40} allowDecimals={false} />
+        <YAxis tick={axis} tickLine={false} axisLine={false} width={yWidth} allowDecimals={false} tickFormatter={yWidth > 40 ? moneyCompact : undefined} />
         <Tooltip {...tip} />
         <Bar dataKey={y} name={name} fill="#a78bfa" radius={[6, 6, 0, 0]} />
       </BarChart>
@@ -47,7 +47,7 @@ export function FlowChart({ data }) {
       <BarChart data={rows} margin={{ left: 0, right: 8, top: 8 }}>
         <CartesianGrid stroke="rgba(255,255,255,.06)" vertical={false} />
         <XAxis dataKey="label" tick={axis} tickLine={false} axisLine={false} minTickGap={16} />
-        <YAxis tick={axis} tickLine={false} axisLine={false} width={40} allowDecimals={false} />
+        <YAxis tick={axis} tickLine={false} axisLine={false} width={yWidth} allowDecimals={false} tickFormatter={yWidth > 40 ? moneyCompact : undefined} />
         <Tooltip {...tip} />
         <Legend wrapperStyle={{ fontSize: 12 }} />
         <Bar dataKey="entries" name="Entries" stackId="a" fill="#34d399" />

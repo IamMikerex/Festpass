@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Ticket, Compass, LayoutDashboard, CalendarDays, Store, ScanLine, Receipt, Users, ShieldCheck,
-  LogOut, Menu, X, ClipboardList, Wallet, UserCircle, MapPinned, FileSearch,
+  LogOut, Menu, X, ClipboardList, Wallet, UserCircle, MapPinned, FileSearch, Database,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { Wordmark } from './Logo';
@@ -24,6 +24,7 @@ const LINKS = {
     { to: '/admin/finance', label: 'Payments & refunds', icon: Receipt },
     { to: '/admin/audit', label: 'Audit', icon: FileSearch },
     { to: '/admin/users', label: 'Users', icon: Users },
+    { to: '/admin/database', label: 'Database', icon: Database },
   ],
   AUDITOR: [
     { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -31,6 +32,7 @@ const LINKS = {
     { to: '/admin/finance', label: 'Ledger', icon: Receipt },
     { to: '/admin/audit', label: 'Audit trail', icon: ShieldCheck },
     { to: '/admin/vendors', label: 'Vendors', icon: Store },
+    { to: '/admin/database', label: 'Database', icon: Database },
   ],
   VENDOR_MANAGER: [
     { to: '/vendor', label: 'My businesses', icon: Store, end: true },

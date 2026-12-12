@@ -20,7 +20,7 @@ def list_users(user: Staff, role: Role | None = None, q: str | None = None):
         where.append("(full_name LIKE %s OR email LIKE %s)")
         params += [f"%{q}%"] * 2
     return {"users": db.fetch_all(
-        f"""SELECT {USER_COLUMNS} FROM Users WHERE {' AND '.join(where)}
+        f"""SELECT {USER_COLUMNS} FROM v_users WHERE {' AND '.join(where)}
              ORDER BY FIELD(role,'ORGANIZER','GATE_STAFF','AUDITOR','VENDOR_MANAGER','ATTENDEE'), full_name LIMIT 500""",
         params)}
 

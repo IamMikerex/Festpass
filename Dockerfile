@@ -11,7 +11,7 @@ WORKDIR /app/api
 COPY api/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY api/ ./
-COPY database/ /app/database/
+COPY sql/ /app/sql/
 COPY --from=client /client/dist /app/client/dist
 EXPOSE 8000
 # Builds the demo database on first start only; PORT is set by hosts such as Railway.
