@@ -1,10 +1,9 @@
 """
-SQLModel layer.
+SQLModel layer (read-only ORM view of the MySQL tables).
 
-1) `Festival` / `TicketTier` map the existing MySQL tables (created by database/festpass.sql, never by
-   SQLModel, so the triggers, CHECKs and views stay in charge). Used by routers/catalog.py.
-2) `Artist` lives in a separate SQLite file (api/data/festpass_demo.db), created on startup. Used by
-   routers/lineup.py as a plain SQLModel CRUD example you can open with VS Code's SQLite Viewer.
+`Venue`, `Festival` and `TicketTier` map the MySQL tables created by sql/01_schema_ddl.sql (never by
+SQLModel, so the triggers, CHECKs and views stay in charge). Used by routers/catalog.py.
+All FestPass data lives in MySQL; there is no SQLite or in-memory store.
 """
 from datetime import date, datetime
 from decimal import Decimal
@@ -23,18 +22,26 @@ mysql_engine = create_engine(
 )
 
 
+class Venue(SQLModel, table=True):
+    __tablename__ = "Venues"
+    venue_id: int | None = Field(default=None, primary_key=True)
+    venue_name: str
+    city: str
+    festivals: list["Festival"] = Relationship(back_populates="venue")
+
+
 class Festival(SQLModel, table=True):
     __tablename__ = "Festivals"
     festival_id: int | None = Field(default=None, primary_key=True)
     organizer_id: int
+    venue_id: int = Field(foreign_key="Venues.venue_id")
     name: str
-    venue_name: str
-    city: str
     start_date: date
     end_date: date
     daily_capacity: int
     min_age: int
     status: str
+    venue: Venue | None = Relationship(back_populates="festivals")
     tiers: list["TicketTier"] = Relationship(back_populates="festival")
 
 
@@ -79,39 +86,4 @@ class FestivalWithTiers(FestivalRead):
 
 def mysql_session():
     with Session(mysql_engine) as session:
-        yield session
-
-
-# ---------------------------------------------------------------- SQLite (SQLModel CRUD example)
-settings.data_dir.mkdir(parents=True, exist_ok=True)
-SQLITE_FILE = settings.data_dir / "festpass_demo.db"
-sqlite_engine = create_engine(f"sqlite:///{SQLITE_FILE}", connect_args={"check_same_thread": False})
-
-
-class ArtistBase(SQLModel):
-    name: str = Field(min_length=1, max_length=80, index=True)
-    genre: str = Field(default="Mixed", max_length=40)
-    country: str | None = Field(default=None, max_length=60)
-
-
-class Artist(ArtistBase, table=True):
-    id: int | None = Field(default=None, primary_key=True)
-
-
-class ArtistCreate(ArtistBase):
-    pass
-
-
-class ArtistUpdate(SQLModel):
-    name: str | None = Field(default=None, min_length=1, max_length=80)
-    genre: str | None = Field(default=None, max_length=40)
-    country: str | None = Field(default=None, max_length=60)
-
-
-def create_sqlite_tables():
-    SQLModel.metadata.create_all(sqlite_engine, tables=[Artist.__table__])  # never touches MySQL
-
-
-def sqlite_session():
-    with Session(sqlite_engine) as session:
         yield session

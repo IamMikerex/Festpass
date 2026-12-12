@@ -1,0 +1,19 @@
++-------------------+-----------+
+| table_name        | row_count |
++-------------------+-----------+
+| Roles             |         5 |
+| Users             |        51 |
+| Venues            |         7 |
+| Festivals         |         7 |
+| TicketTiers       |        14 |
+| Orders            |       293 |
+| Tickets           |       578 |
+| TicketTransfers   |         1 |
+| Payments          |       301 |
+| Invoices          |       300 |
+| DocumentSequences |         4 |
+| Vendors           |         8 |
+| Stalls            |        24 |
+| StallAllocations  |        11 |
+| GateScans         |       193 |
++-------------------+-----------+

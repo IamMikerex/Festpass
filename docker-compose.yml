@@ -18,7 +18,7 @@ services:
       - "127.0.0.1:3306:3306"  # reachable from this machine only
     volumes:
       - festpass-mysql:/var/lib/mysql
-      - ./database/grant.sql:/docker-entrypoint-initdb.d/00-grant.sql:ro
+      - ./sql/00_grant_app_user.sql:/docker-entrypoint-initdb.d/00-grant.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p$$MYSQL_ROOT_PASSWORD"]
       interval: 5s

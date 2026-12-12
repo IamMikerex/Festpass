@@ -4,6 +4,7 @@ import datetime as dt
 from ..db import db, transaction
 from ..errors import BadRequest, Conflict, Forbidden, NotFound
 from . import gateway
+from .ledger import record_payment
 
 NEXT = {
     "DRAFT": ["ON_SALE", "CANCELLED"],
@@ -21,6 +22,15 @@ def load_owned(s, user, festival_id, lock=False):
     if user["role"] != "ORGANIZER" or f["organizer_id"] != user["user_id"]:
         raise Forbidden("Only this festival's organizer can do that")
     return f
+
+
+def venue_id(tx, body):
+    """Venues are shared by festival editions: reuse the (venue_name, city) row or create it (3NF, no copies)."""
+    if body.venue_id:
+        return body.venue_id  # FK checked by MySQL (error 1452 if it does not exist)
+    return tx.insert(
+        "INSERT INTO Venues (venue_name, city) VALUES (%s, %s) "
+        "ON DUPLICATE KEY UPDATE venue_id = LAST_INSERT_ID(venue_id)", (body.venue_name.strip(), body.city.strip()))
 
 
 def first_charge_method(s, column, owner_id, fallback):
@@ -50,10 +60,8 @@ def cancel_festival(tx, festival):
         bal = tx.fetch_one("SELECT captured_amount, refunded_amount FROM v_order_totals WHERE order_id = %s", (oid,))
         refundable = round(min(live["value"], bal["captured_amount"] - bal["refunded_amount"]), 2)
         if refundable > 0:
-            tx.execute(
-                "INSERT INTO Payments (order_id, payment_type, amount, method, status, provider_ref) "
-                "VALUES (%s, 'REFUND', %s, %s, 'CAPTURED', %s)",
-                (oid, refundable, first_charge_method(tx, "order_id", oid, "CARD"), gateway.refund_reference()))
+            record_payment(tx, order_id=oid, payment_type="REFUND", amount=refundable, status="CAPTURED",
+                           method=first_charge_method(tx, "order_id", oid, "CARD"), provider_ref=gateway.refund_reference())
             summary["amount_refunded"] += refundable
         tx.execute("UPDATE Tickets SET status = 'REFUNDED' WHERE order_id = %s AND status IN ('VALID','CHECKED_IN')", (oid,))
         tx.execute("UPDATE Orders SET status = 'REFUNDED' WHERE order_id = %s", (oid,))
@@ -71,9 +79,8 @@ def cancel_festival(tx, festival):
         bal = tx.fetch_one("SELECT paid_amount, refunded_amount FROM v_allocation_balance WHERE allocation_id = %s", (aid,))
         due = round(bal["paid_amount"] - bal["refunded_amount"], 2)
         if due > 0:
-            tx.execute(
-                "INSERT INTO Payments (allocation_id, payment_type, amount, method, status, provider_ref) "
-                "VALUES (%s, 'REFUND', %s, 'BANK_TRANSFER', 'CAPTURED', %s)", (aid, due, gateway.refund_reference()))
+            record_payment(tx, allocation_id=aid, payment_type="REFUND", amount=due, status="CAPTURED",
+                           method="BANK_TRANSFER", provider_ref=gateway.refund_reference())
             summary["fees_refunded"] += due
         tx.execute("UPDATE StallAllocations SET status = 'CANCELLED' WHERE allocation_id = %s", (aid,))
         summary["allocations_cancelled"] += 1

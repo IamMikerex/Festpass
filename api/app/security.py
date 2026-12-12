@@ -11,7 +11,8 @@ from .config import settings
 from .db import db
 from .errors import ApiError, Forbidden, Unauthorized
 
-USER_COLUMNS = "user_id, email, full_name, phone, date_of_birth, role, account_status, created_at"
+# Users joined to Roles (view v_users): `role` is Roles.role_name, so the API contract stays the same.
+USER_COLUMNS = "user_id, email, full_name, phone, date_of_birth, role, role_id, account_status, created_at"
 
 
 def hash_password(password: str) -> str:
@@ -35,7 +36,7 @@ def current_user(authorization: str = Header(default="")):
         user_id = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])["sub"]
     except (jwt.PyJWTError, KeyError):
         raise Unauthorized("Session expired, please sign in again") from None
-    user = db.fetch_one(f"SELECT {USER_COLUMNS} FROM Users WHERE user_id = %s", (user_id,))
+    user = db.fetch_one(f"SELECT {USER_COLUMNS} FROM v_users WHERE user_id = %s", (user_id,))
     if not user or user["account_status"] != "ACTIVE":
         raise Unauthorized("Account is not active")
     return user

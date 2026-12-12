@@ -2,6 +2,7 @@
 from ..db import db, transaction
 from ..errors import BadRequest, Conflict, Forbidden, NotFound
 from . import gateway
+from .ledger import record_payment
 from .festivals import first_charge_method
 
 TICKET_SELECT = """
@@ -16,7 +17,7 @@ TICKET_SELECT = """
            ls.direction AS last_scan_direction, ls.scanned_at AS last_scan_at, ls.gate_code AS last_scan_gate
       FROM Tickets tk
       JOIN TicketTiers t ON t.tier_id = tk.tier_id
-      JOIN Festivals f   ON f.festival_id = t.festival_id
+      JOIN v_festival_details f ON f.festival_id = t.festival_id
       JOIN Orders o      ON o.order_id = tk.order_id
       JOIN Users hu      ON hu.user_id = tk.holder_id
       JOIN Users bu      ON bu.user_id = o.buyer_id
@@ -162,10 +163,9 @@ def refund(user, ticket_id):
             raise Conflict(f"The festival starts in {quote['days_before_start']} days: "
                            "refunds are not available less than 7 days before (rule 6)")
         if quote["refund_amount"] > 0:
-            tx.execute("INSERT INTO Payments (order_id, payment_type, amount, currency, method, status, provider_ref) "
-                       "VALUES (%s, 'REFUND', %s, 'TRY', %s, 'CAPTURED', %s)",
-                       (tk["order_id"], quote["refund_amount"], first_charge_method(tx, "order_id", tk["order_id"], "CARD"),
-                        gateway.refund_reference()))
+            record_payment(tx, order_id=tk["order_id"], payment_type="REFUND", amount=quote["refund_amount"],
+                           status="CAPTURED", method=first_charge_method(tx, "order_id", tk["order_id"], "CARD"),
+                           provider_ref=gateway.refund_reference())
         tx.execute("UPDATE Tickets SET status = 'REFUNDED' WHERE ticket_id = %s", (ticket_id,))
         if not tx.scalar("SELECT COUNT(*) FROM Tickets WHERE order_id = %s AND status IN ('VALID','CHECKED_IN')",
                          (tk["order_id"],)):

@@ -1,4 +1,4 @@
-"""Request bodies. Field rules mirror the CHECK constraints in database/festpass.sql."""
+"""Request bodies. Field rules mirror the CHECK constraints in sql/01_schema_ddl.sql."""
 import datetime as dt
 import re
 from typing import Annotated, Literal
@@ -98,8 +98,9 @@ class AccountStatus(BaseModel):
 # ----------------------------------------------------------------- festivals
 class Festival(BaseModel):
     name: text(3, 120)
-    venue_name: text(2, 120)
-    city: text(2, 60)
+    venue_id: Annotated[int, Field(gt=0)] | None = None  # pick an existing venue, or give name + city
+    venue_name: text(2, 120) | None = None
+    city: text(2, 60) | None = None
     start_date: dt.date
     end_date: dt.date
     daily_capacity: Annotated[int, Field(gt=0, le=1_000_000)]
@@ -109,6 +110,8 @@ class Festival(BaseModel):
     def _dates(self):
         if self.end_date < self.start_date:
             raise ValueError("End date must be on or after the start date")
+        if not self.venue_id and not (self.venue_name and self.city):
+            raise ValueError("Choose a venue or enter the venue name and city")
         return self
 
 

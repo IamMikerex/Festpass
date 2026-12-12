@@ -2,6 +2,7 @@
 from ..db import db, transaction
 from ..errors import Conflict, Forbidden, NotFound, PaymentFailed
 from . import gateway
+from .ledger import record_payment
 from .festivals import first_charge_method
 
 FEE_DAYS = 7
@@ -131,10 +132,9 @@ def cancel(user, allocation_id):
         rate = 0.5 if refundable and vendor and a["days_before_start"] < LATE_CANCEL_DAYS else 1
         refund = round(paid * rate, 2) if refundable else 0
         if refund > 0:
-            tx.execute("INSERT INTO Payments (allocation_id, payment_type, amount, method, status, provider_ref) "
-                       "VALUES (%s, 'REFUND', %s, %s, 'CAPTURED', %s)",
-                       (allocation_id, refund, first_charge_method(tx, "allocation_id", allocation_id, "BANK_TRANSFER"),
-                        gateway.refund_reference()))
+            record_payment(tx, allocation_id=allocation_id, payment_type="REFUND", amount=refund, status="CAPTURED",
+                           method=first_charge_method(tx, "allocation_id", allocation_id, "BANK_TRANSFER"),
+                           provider_ref=gateway.refund_reference())
         tx.execute("UPDATE StallAllocations SET status = 'CANCELLED' WHERE allocation_id = %s", (allocation_id,))
     return {"refund": refund, "rate": rate, "forfeited": max(0, round(paid - refund, 2))}
 
@@ -152,8 +152,8 @@ def pay(user, allocation_id, method, card_number):
         if due <= 0:
             raise Conflict("This stall fee is already paid")
         result = gateway.charge(method, card_number)
-        tx.execute("INSERT INTO Payments (allocation_id, payment_type, amount, method, status, provider_ref) "
-                   "VALUES (%s, 'CHARGE', %s, %s, %s, %s)", (allocation_id, due, method, result.status, result.provider_ref))
+        record_payment(tx, allocation_id=allocation_id, payment_type="CHARGE", amount=due, method=method,
+                       status=result.status, provider_ref=result.provider_ref, card_number=card_number)
     if result.status != "CAPTURED":
         raise PaymentFailed(result.decline_reason or "Payment failed")
     return {"ok": True, "amount": due, "providerRef": result.provider_ref}

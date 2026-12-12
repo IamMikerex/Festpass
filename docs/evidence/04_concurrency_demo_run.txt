@@ -1,0 +1,27 @@
+PART 0
+    ['tier_name', 'quota', 'sold', 'remaining'] (('Last Chance', 3, 2, 1),)
+A step1 (tab1)
+    ['tier_id', 'quota'] ((14, 3),)
+    ['sold'] ((2,),)
+A step2 (tab2)
+    tab2 FOR UPDATE blocked: True
+A step3 (tab1)
+    tab2 FOR UPDATE returned after tab1 COMMIT: True ((14, 3),)
+A step4 (tab2)
+    ['sold'] ((3,),)
+A step5
+    ['tier_name', 'quota', 'sold', 'remaining'] (('Last Chance', 3, 3, 0),)
+PART 0 again
+    ['tier_name', 'quota', 'sold', 'remaining'] (('Last Chance', 3, 2, 1),)
+PART B tab1
+    ['order_id', 'result'] ((295, 'OK'),)
+PART B tab2
+    ['order_id', 'result'] ((None, 'SOLD_OUT (rule 2)'),)
+PART C
+    ['series_code', 'fiscal_year', 'last_number', 'documents', 'first_no', 'max_no', 'gaps'] (('FPC', 2026, 2, 2, 1, 2, 0), ('FPC', 2027, 0, 0, 0, 0, 0), ('FPI', 2026, 298, 298, 1, 298, 0), ('FPI', 2027, 0, 0, 0, 0, 0))
+    ['number_drawn_inside_tx'] (('FPI-2026-000299',),)
+    ['before_tx', 'after_rollback'] ((298, 298),)
+    ['document_no', 'status', 'cancelled_at', 'cancel_reason'] (('FPI-2026-000298', 'CANCELLED', datetime.datetime(2026, 12, 12, 19, 26, 2), 'Demo: issued with wrong buyer details'),)
+    ['series_code', 'fiscal_year', 'last_number', 'documents', 'first_no', 'max_no', 'gaps'] (('FPC', 2026, 2, 2, 1, 2, 0), ('FPC', 2027, 0, 0, 0, 0, 0), ('FPI', 2026, 298, 298, 1, 298, 0), ('FPI', 2027, 0, 0, 0, 0, 0))
+    refused: 1644 Legal documents are never deleted; cancel them instead (gapless numbering)
+    refused: 1644 A legal document number can never be changed or reused

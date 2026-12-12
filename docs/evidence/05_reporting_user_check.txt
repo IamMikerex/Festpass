@@ -1,0 +1,5 @@
+mysql: [Warning] Using a password on the command line interface can be insecure.
+user_id	email_masked
+8	a***@festpass.com
+9	c***@festpass.com
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'festpass_report'@'localhost' for table 'Users'
