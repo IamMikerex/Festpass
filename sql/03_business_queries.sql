@@ -73,7 +73,7 @@ WITH spend AS (
   SELECT s.*, ROW_NUMBER() OVER (PARTITION BY s.festival_id ORDER BY s.net_spend DESC, s.buyer_id) AS rn
     FROM spend s
 )
-SELECT f.name AS festival, r.rn AS position, um.name_masked AS customer, um.email_masked,
+SELECT f.name AS festival, r.rn AS position, r.buyer_id AS customer_id, um.name_masked AS customer, um.email_masked,
        r.orders, r.net_spend
   FROM ranked r
   JOIN Festivals f       ON f.festival_id = r.festival_id

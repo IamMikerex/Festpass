@@ -55,7 +55,7 @@ BEGIN
     INSERT INTO Users (role_id, email, password_hash, full_name, date_of_birth)
     VALUES (@r_att, CONCAT('fan', i, '@example.com'), @pw,
             CONCAT(ELT(1 + (i MOD 10), 'Mert','Selin','Emre','Irem','Ozan','Melis','Kaan','Derya','Baris','Yasemin'), ' ',
-                   ELT(1 + ((i * 7) MOD 10), 'Acar','Bulut','Cetin','Dogan','Erdem','Firat','Gunes','Isik','Koc','Ucar')),
+                   ELT(1 + ((i DIV 10 + i * 3) MOD 10), 'Acar','Bulut','Cetin','Dogan','Erdem','Firat','Gunes','Isik','Koc','Ucar')),
             DATE('1988-01-01') + INTERVAL (i * 97) DAY);
     SET i = i + 1;
   END WHILE;
@@ -388,13 +388,17 @@ VALUES (@a11, 'CHARGE', 14500.00, 'CARD', '7731', 'CAPTURED', 'DEMO-STALL-0006',
 -- Bosphorus Beats is running now; Ankara Rock Nights 2025 already finished.
 UPDATE Festivals SET status = 'LIVE' WHERE festival_id IN (@f2, @f6);
 
--- Gate scans for the completed festival: ~90 % of holders came in
+-- Gate scans for the completed festival: ~90 % of holders came in.
+-- Ticket ids are random UUIDs, so tickets are numbered with ROW_NUMBER (n) to keep
+-- every run identical: same counts, same times.
 INSERT INTO GateScans (ticket_id, staff_id, gate_code, direction, result, scanned_at)
-SELECT tk.ticket_id, IF(CRC32(tk.ticket_id) MOD 2 = 0, @gate, @gate2),
-       ELT(1 + (CRC32(tk.ticket_id) MOD 3), 'NORTH-1', 'NORTH-2', 'SOUTH-1'), 'IN', 'ACCEPTED',
-       TIMESTAMP(f.start_date) + INTERVAL (16 * 60 + (CRC32(tk.ticket_id) MOD 300)) MINUTE
-  FROM Tickets tk JOIN TicketTiers t ON t.tier_id = tk.tier_id JOIN Festivals f ON f.festival_id = t.festival_id
- WHERE t.festival_id = @f6 AND (CRC32(tk.ticket_id) MOD 10) < 9;
+SELECT x.ticket_id, IF(x.n MOD 2 = 0, @gate, @gate2),
+       ELT(1 + (x.n MOD 3), 'NORTH-1', 'NORTH-2', 'SOUTH-1'), 'IN', 'ACCEPTED',
+       TIMESTAMP(x.start_date) + INTERVAL (16 * 60 + ((x.n * 37) MOD 300)) MINUTE
+  FROM (SELECT tk.ticket_id, f.start_date, ROW_NUMBER() OVER (ORDER BY tk.order_id, tk.ticket_id) AS n
+          FROM Tickets tk JOIN TicketTiers t ON t.tier_id = tk.tier_id JOIN Festivals f ON f.festival_id = t.festival_id
+         WHERE t.festival_id = @f6) x
+ WHERE (x.n MOD 10) <> 0;
 UPDATE Tickets tk JOIN TicketTiers t ON t.tier_id = tk.tier_id
    SET tk.status = 'CHECKED_IN'
  WHERE t.festival_id = @f6 AND tk.ticket_id IN (SELECT ticket_id FROM GateScans);
@@ -402,21 +406,23 @@ UPDATE Festivals SET status = 'COMPLETED' WHERE festival_id = @f6;
 
 -- Live festival: about half the crowd is in, a few went out again, some duplicate attempts
 INSERT INTO GateScans (ticket_id, staff_id, gate_code, direction, result, scanned_at)
-SELECT tk.ticket_id, @gate, ELT(1 + (CRC32(tk.ticket_id) MOD 3), 'NORTH-1', 'NORTH-2', 'SOUTH-1'), 'IN', 'ACCEPTED',
-       NOW() - INTERVAL (30 + (CRC32(tk.ticket_id) MOD 600)) MINUTE
-  FROM Tickets tk JOIN TicketTiers t ON t.tier_id = tk.tier_id
- WHERE t.festival_id = @f2 AND tk.order_id <> @o4 AND (CRC32(tk.ticket_id) MOD 2) = 0;
+SELECT x.ticket_id, @gate, ELT(1 + (x.n MOD 3), 'NORTH-1', 'NORTH-2', 'SOUTH-1'), 'IN', 'ACCEPTED',
+       NOW() - INTERVAL (30 + ((x.n * 53) MOD 600)) MINUTE
+  FROM (SELECT tk.ticket_id, ROW_NUMBER() OVER (ORDER BY tk.order_id, tk.ticket_id) AS n
+          FROM Tickets tk JOIN TicketTiers t ON t.tier_id = tk.tier_id
+         WHERE t.festival_id = @f2 AND tk.order_id <> @o4) x
+ WHERE (x.n MOD 2) = 0;
 UPDATE Tickets tk JOIN TicketTiers t ON t.tier_id = tk.tier_id
    SET tk.status = 'CHECKED_IN'
  WHERE t.festival_id = @f2 AND tk.ticket_id IN (SELECT ticket_id FROM GateScans);
 INSERT INTO GateScans (ticket_id, staff_id, gate_code, direction, result, scanned_at)
 SELECT gs.ticket_id, @gate, 'SOUTH-1', 'OUT', 'ACCEPTED', gs.scanned_at + INTERVAL 20 MINUTE
   FROM GateScans gs JOIN Tickets tk ON tk.ticket_id = gs.ticket_id JOIN TicketTiers t ON t.tier_id = tk.tier_id
- WHERE t.festival_id = @f2 AND (CRC32(gs.ticket_id) MOD 7) = 0;
+ WHERE t.festival_id = @f2 AND (gs.scan_id MOD 7) = 0;
 INSERT INTO GateScans (ticket_id, staff_id, gate_code, direction, result, scanned_at)
 SELECT gs.ticket_id, @gate2, 'NORTH-2', 'IN', 'REJECTED_DUPLICATE', gs.scanned_at + INTERVAL 3 SECOND
   FROM GateScans gs JOIN Tickets tk ON tk.ticket_id = gs.ticket_id JOIN TicketTiers t ON t.tier_id = tk.tier_id
- WHERE t.festival_id = @f2 AND gs.direction = 'IN' AND gs.result = 'ACCEPTED' AND (CRC32(gs.ticket_id) MOD 11) = 0;
+ WHERE t.festival_id = @f2 AND gs.direction = 'IN' AND gs.result = 'ACCEPTED' AND (gs.scan_id MOD 11) = 0;
 
 -- --------------------------------------------- Legal documents (gapless)
 -- Every CAPTURED payment gets exactly one document, numbered in the order the

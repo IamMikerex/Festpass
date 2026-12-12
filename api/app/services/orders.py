@@ -28,6 +28,8 @@ def create_order(buyer, festival_id, items):
     total = sum(line["quantity"] for line in lines)
 
     with transaction() as tx:
+        # Serialise checkouts of the same buyer (rule 1 cap spans tiers); lock order is buyer -> tiers.
+        tx.execute("SELECT user_id FROM Users WHERE user_id = %s FOR UPDATE", (buyer["user_id"],))
         fest = tx.fetch_one("SELECT * FROM Festivals WHERE festival_id = %s FOR SHARE", (festival_id,))
         if not fest:
             raise NotFound("Festival not found")

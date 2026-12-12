@@ -505,7 +505,15 @@ proc: BEGIN
   SET p_order_id = NULL;
   START TRANSACTION;
 
-  -- 1. Exclusive row lock on this tier only (concurrent buyers queue here).
+  -- 0. Lock the buyer row first so two parallel checkouts by the SAME buyer on
+  --    different tiers cannot both pass the 10-per-festival cap (rule 1). The
+  --    web app's checkout takes the same lock (AI-audit finding, see docs/).
+  --    Lock order everywhere is buyer -> festival/tier, so they cannot deadlock.
+  SELECT user_id INTO v_used FROM Users WHERE user_id = p_buyer_id FOR UPDATE;
+  SET v_used = 0;
+
+  -- 1. Exclusive row locks on this tier and, through the JOIN, its festival row
+  --    (concurrent buyers of this festival queue here).
   SELECT t.quota, t.max_per_order, t.festival_id, f.status
     INTO v_quota, v_max, v_festival, v_fstatus
     FROM TicketTiers t JOIN Festivals f ON f.festival_id = t.festival_id

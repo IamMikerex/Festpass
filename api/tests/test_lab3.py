@@ -200,3 +200,53 @@ def test_every_business_query_runs_on_live_mysql(api, tokens):
         assert r.status_code == 200, (q["key"], r.data)
         if q["key"] != "Q8":  # Q8 lists missing numbers: empty is the correct answer
             assert r.data["row_count"] > 0, q["key"]
+
+
+def test_buyer_cap_holds_when_one_buyer_checks_out_twice_in_parallel(base_url):
+    """AI-audit finding: the tier lock alone does not serialise ONE buyer buying two DIFFERENT tiers, so two
+    parallel app checkouts (6 + 5 tickets) could both pass the 10-per-festival cap. create_order now locks the
+    buyer row first. A blocker session holds both tier rows so the two checkouts start together."""
+    from types import SimpleNamespace
+    from app.errors import Conflict
+    from app.services.orders import create_order
+
+    fest = db.fetch_one(
+        """SELECT t.festival_id, MIN(t.tier_id) AS t1, MAX(t.tier_id) AS t2
+             FROM v_tier_availability v JOIN TicketTiers t ON t.tier_id = v.tier_id
+             JOIN Festivals f ON f.festival_id = t.festival_id
+            WHERE f.status = 'ON_SALE' AND v.remaining >= 6 AND t.max_per_order >= 6
+              AND NOW() BETWEEN t.sale_start AND t.sale_end
+            GROUP BY t.festival_id HAVING COUNT(*) >= 2 ORDER BY t.festival_id LIMIT 1""")
+    db.execute(
+        """INSERT INTO Users (role_id, email, password_hash, full_name, date_of_birth)
+           SELECT role_id, 'cap.race@example.com', '$2b$12$abcdefghijklmnopqrstuuJ0123456789012345678901234567',
+                  'Cap Race', '1995-05-05' FROM Roles WHERE role_name = 'ATTENDEE'""")
+    buyer = db.fetch_one("SELECT * FROM v_users WHERE email = 'cap.race@example.com'")
+
+    blocker = fresh_conn()
+    blocker.cursor().execute("START TRANSACTION")
+    blocker.cursor().execute("SELECT tier_id FROM TicketTiers WHERE tier_id IN (%s, %s) FOR UPDATE", (fest["t1"], fest["t2"]))
+    results = {}
+
+    def checkout(tier_id, qty):
+        try:
+            item = SimpleNamespace(tier_id=tier_id, quantity=qty, holder_emails=[])
+            results[tier_id] = create_order(buyer, fest["festival_id"], [item])
+        except Conflict as exc:
+            results[tier_id] = f"Conflict: {exc}"
+
+    threads = [threading.Thread(target=checkout, args=(fest["t1"], 6)),
+               threading.Thread(target=checkout, args=(fest["t2"], 5))]
+    for t in threads:
+        t.start()
+    threading.Event().wait(1.0)
+    blocker.rollback()      # release both tiers at once
+    blocker.close()
+    for t in threads:
+        t.join(30)
+    held = db.scalar(
+        """SELECT COUNT(*) FROM Tickets tk JOIN Orders o ON o.order_id = tk.order_id
+            WHERE o.buyer_id = %s AND tk.status IN ('VALID','CHECKED_IN')""", (buyer["user_id"],))
+    print("\nBuyer-cap race:", results, "| tickets held:", held)
+    assert held <= 10, "rule 1 broken: one buyer holds more than 10 tickets"
+    assert sum(isinstance(v, str) and "rule 1" in v for v in results.values()) == 1, results
